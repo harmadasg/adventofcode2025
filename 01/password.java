@@ -1,27 +1,31 @@
 // https://adventofcode.com/2025/day/1
 void main() throws IOException {
-    var safe = new Safe();
+    var simpleSafe = new SimpleSafe();
+    var complexSafe = new ComplexSafe();
 
     var inputFile = Paths.get("01/input");
     var safeActions = Files.readAllLines(inputFile).stream()
-            .map(this::createSafeActions);
+            .map(this::createSafeActions)
+            .toList();
 
-    safeActions.forEach(action -> action.accept(safe));
+    safeActions.forEach(action -> action.accept(simpleSafe));
+    safeActions.forEach(action -> action.accept(complexSafe));
 
-    System.out.println("The final password is " + safe.getPassword());
+    System.out.println("The final password for simple safe is " + simpleSafe.getPassword());
+    System.out.println("The final password for complex safe is " + complexSafe.getPassword());
 }
 
-private Consumer<Safe> createSafeActions(String input) {
+private Consumer<? super SimpleSafe> createSafeActions(String input) {
     int times = Integer.parseInt(input.substring(1));
     return input.startsWith("L") ? (safe -> safe.rotateLeft(times)) : (safe -> safe.rotateRight(times));
 }
 
-static class Safe {
+static class SimpleSafe {
 
-    private int position = 50;
-    private int password = 0;
+    protected int position = 50;
+    protected int password = 0;
 
-    Safe() {
+    SimpleSafe() {
         System.out.println("The dial starts by pointing at " + position + ".");
     }
 
@@ -44,6 +48,37 @@ static class Safe {
         if (position == 0) {
             password++;
         }
+        System.out.println("The dial is rotated L" + times + " to point at " + position + ".");
+    }
+}
+
+static class ComplexSafe extends SimpleSafe {
+
+    @Override
+    void rotateRight(int times) {
+        int prevPosition = position;
+        position = (position + times) % 100;
+
+        if (prevPosition > position) {
+            password++;
+        }
+
+        password = password + times / 100;
+
+        System.out.println("The dial is rotated R" + times + " to point at " + position + ".");
+    }
+
+    @Override
+    void rotateLeft(int times) {
+        int prevPosition = position;
+        position = (position - times + times * 100) % 100;
+
+        if (position == 0 || prevPosition != 0 && prevPosition < position) {
+            password++;
+        }
+
+        password = password + times / 100;
+
         System.out.println("The dial is rotated L" + times + " to point at " + position + ".");
     }
 }
